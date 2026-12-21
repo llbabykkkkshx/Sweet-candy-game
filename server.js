@@ -11,7 +11,7 @@ const roles = [
   { name:"独角兽", icon:"🦄", skill:"星光奇迹", cost:60 }
 ];
 const rand = n => Math.floor(Math.random() * n);
-const candy = () => rand(6);
+const candy = () => rand(5);
 const valid = i => Number.isInteger(i) && i >= 0 && i < 64;
 const row = i => Math.floor(i / 8);
 const col = i => i % 8;
