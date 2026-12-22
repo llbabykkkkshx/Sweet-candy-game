@@ -504,10 +504,15 @@ function nextTurn(r) {
   r.steps=2;
   r.ice=[];
   const p=r.players[r.turn];
-  if(p.freeze>0) {
-    r.ice=shuffle([...Array(64).keys()]).slice(0,4);
-    p.freeze=0;
-  }
+  if(p.freeze > 0) {
+
+  r.ice = shuffle(
+    [...Array(TOTAL).keys()]
+  ).slice(0, 4);
+
+  p.freeze = 0;
+
+}
   if(!playable(r.board,r.ice)) refresh(r);
   r.deadline=Date.now()+20000;
   r.message="轮到 "+p.name+" 了！";
@@ -526,22 +531,49 @@ function checkTime(r) {
     r.rev++;
   }
 }
+// ===== 甜品自动掉落补满系统 2.0 =====
+
 function fall(b) {
-  for(let x=0;x<8;x++) {
-    let dest=7;
-    for(let y=7;y>=0;y--) {
-      const i=y*8+x;
-      if(b[i]!==-1) {
-        b[dest*8+x]=b[i];
+
+  // 每一列单独处理
+  for(let x = 0; x < SIZE; x++) {
+
+    // 从棋盘最底部开始
+    let dest = SIZE - 1;
+
+    // 从下往上寻找剩余甜品
+    for(let y = SIZE - 1; y >= 0; y--) {
+
+      const index = y * SIZE + x;
+
+      // 保留未被消除的甜品
+      if(b[index] !== -1) {
+
+        b[dest * SIZE + x] = b[index];
+
         dest--;
+
       }
+
     }
-    while(dest>=0) {
-      b[dest*8+x]=candy();
+
+    // 自动生成新甜品
+    // 将所有空白位置补满
+
+    while(dest >= 0) {
+
+      const index = dest * SIZE + x;
+
+      b[index] = candy();
+
       dest--;
+
     }
+
   }
+
 }
+
 function around(i,radius) {
   const a=[];
   for(let y=row(i)-radius;y<=row(i)+radius;y++) {
