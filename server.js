@@ -9,12 +9,24 @@ const roles = [
   { name:"桃桃狐", icon:"🦊", skill:"桃花魔法", cost:30 },
   { name:"冰企鹅", icon:"", skill:"冰雪降临", cost:40 },
   { name:"独角兽", icon:"🦄", skill:"星光奇迹", cost:60 }
-];
+// ===== 甜甜消消派对 2.0 棋盘设置 =====
+
+const SIZE = 10;
+const TOTAL = SIZE * SIZE;
+const CANDY_TYPES = 5;
+
 const rand = n => Math.floor(Math.random() * n);
-const candy = () => rand(5);
-const valid = i => Number.isInteger(i) && i >= 0 && i < 64;
-const row = i => Math.floor(i / 8);
-const col = i => i % 8;
+
+const candy = () => rand(CANDY_TYPES);
+
+const valid = i =>
+  Number.isInteger(i) &&
+  i >= 0 &&
+  i < TOTAL;
+
+const row = i => Math.floor(i / SIZE);
+
+const col = i => i % SIZE;
 function adjacent(a,b) {
   return valid(a) && valid(b) &&
     Math.abs(row(a)-row(b)) +
