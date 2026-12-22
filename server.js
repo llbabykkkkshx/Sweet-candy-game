@@ -42,38 +42,95 @@ function shuffle(arr) {
   }
   return arr;
 }
+// ===== 全新智能消除检测系统 =====
+
 function matches(b) {
-  const lines=[];
-  for(let y=0;y<8;y++) {
-    let x=0;
-    while(x<8) {
-      const start=x;
-      const v=b[y*8+x];
+
+  const lines = [];
+
+  // 检测横向消除
+  for(let y = 0; y < SIZE; y++) {
+
+    let x = 0;
+
+    while(x < SIZE) {
+
+      const start = x;
+      const value = b[y * SIZE + x];
+
       x++;
-      while(x<8 && b[y*8+x]===v) x++;
-      if(v>=0 && v<6 && x-start>=3) {
-        const cells=[];
-        for(let k=start;k<x;k++) cells.push(y*8+k);
-        lines.push({cells,dir:0});
+
+      while(
+        x < SIZE &&
+        b[y * SIZE + x] === value
+      ) {
+        x++;
+      }
+
+      if(
+        value >= 0 &&
+        value < CANDY_TYPES &&
+        x - start >= 3
+      ) {
+
+        const cells = [];
+
+        for(let k = start; k < x; k++) {
+          cells.push(y * SIZE + k);
+        }
+
+        lines.push({
+          cells: cells,
+          dir: 0
+        });
+
       }
     }
   }
-  for(let x=0;x<8;x++) {
-    let y=0;
-    while(y<8) {
-      const start=y;
-      const v=b[y*8+x];
+
+  // 检测纵向消除
+  for(let x = 0; x < SIZE; x++) {
+
+    let y = 0;
+
+    while(y < SIZE) {
+
+      const start = y;
+      const value = b[y * SIZE + x];
+
       y++;
-      while(y<8 && b[y*8+x]===v) y++;
-      if(v>=0 && v<6 && y-start>=3) {
-        const cells=[];
-        for(let k=start;k<y;k++) cells.push(k*8+x);
-        lines.push({cells,dir:1});
+
+      while(
+        y < SIZE &&
+        b[y * SIZE + x] === value
+      ) {
+        y++;
+      }
+
+      if(
+        value >= 0 &&
+        value < CANDY_TYPES &&
+        y - start >= 3
+      ) {
+
+        const cells = [];
+
+        for(let k = start; k < y; k++) {
+          cells.push(k * SIZE + x);
+        }
+
+        lines.push({
+          cells: cells,
+          dir: 1
+        });
+
       }
     }
   }
+
   return lines;
 }
+
 function playable(b,ice=[]) {
   const frozen=new Set(ice);
   for(let i=0;i<64;i++) {
