@@ -574,15 +574,46 @@ function fall(b) {
 
 }
 
-function around(i,radius) {
-  const a=[];
-  for(let y=row(i)-radius;y<=row(i)+radius;y++) {
-    for(let x=col(i)-radius;x<=col(i)+radius;x++) {
-      if(y>=0 && y<8 && x>=0 && x<8) a.push(y*8+x);
+// ===== 大棋盘炸弹范围系统 =====
+
+function around(i, radius) {
+
+  const result = [];
+
+  const centerX = col(i);
+  const centerY = row(i);
+
+  for(
+    let y = centerY - radius;
+    y <= centerY + radius;
+    y++
+  ) {
+
+    for(
+      let x = centerX - radius;
+      x <= centerX + radius;
+      x++
+    ) {
+
+      if(
+        y >= 0 &&
+        y < SIZE &&
+        x >= 0 &&
+        x < SIZE
+      ) {
+
+        result.push(y * SIZE + x);
+
+      }
+
     }
+
   }
-  return a;
+
+  return result;
+
 }
+
 function resolve(r,initial=[],preferred=-1,color=-1,paid=false) {
   const b=r.board;
   const p=r.players[r.turn];
@@ -630,12 +661,29 @@ function resolve(r,initial=[],preferred=-1,color=-1,paid=false) {
       if(value===6) {
         around(i,1).forEach(j=>remove.add(j));
       }
-      if(value===7) {
-        for(let x=0;x<8;x++) remove.add(row(i)*8+x);
-      }
-      if(value===8) {
-        for(let y=0;y<8;y++) remove.add(y*8+col(i));
-      }
+      // ===== 横向糖果火箭 =====
+
+if(value === 7) {
+
+  for(let x = 0; x < SIZE; x++) {
+
+    remove.add(row(i) * SIZE + x);
+
+  }
+
+}
+
+// ===== 纵向糖果火箭 =====
+
+if(value === 8) {
+
+  for(let y = 0; y < SIZE; y++) {
+
+    remove.add(y * SIZE + col(i));
+
+  }
+
+}
       if(value===9) {
         const target=color>=0 && color<6?color:candy();
         b.forEach((v,j)=>{
@@ -666,7 +714,43 @@ function resolve(r,initial=[],preferred=-1,color=-1,paid=false) {
     color=-1;
     preferred=-1;
   }
-  if(matches(b).length || !playable(b,r.ice)) refresh(r);
+  // ===== 智能检测消除机会 =====
+
+const availableMoves = findMoves(b, r.ice);
+
+// 统计普通甜品的消除组合
+const normalMoves = availableMoves.filter(
+  ([a, c]) =>
+    b[a] < CANDY_TYPES &&
+    b[c] < CANDY_TYPES
+);
+
+// 统计特殊糖果数量
+const specialCount = b.filter(
+  n => n >= 6
+).length;
+
+// 根据棋盘大小设置最低消除机会
+const minimumMoves = SIZE >= 10 ? 8 : 5;
+
+// 判断是否需要自动免费刷新
+const autoRefresh =
+  matches(b).length > 0 ||
+  availableMoves.length === 0 ||
+  (
+    normalMoves.length < minimumMoves &&
+    specialCount < 2
+  );
+
+// 自动刷新不扣步数
+// 也不消耗玩家的免费刷新道具
+
+if(autoRefresh) {
+
+  refresh(r);
+
+}
+
   if(doubled) p.double--;
   r.message="+"+total+" 分"+
     (combo>1?" · "+combo+"连击":"")+
@@ -686,7 +770,8 @@ function useSwap(r,a,b,free=false) {
     let targets=[];
     let color=-1;
     if(x===9&&y===9) {
-      targets=[...Array(64).keys()];
+    targets=[...Array(TOTAL).keys()];
+
     } else if(x===6&&y===6) {
       targets=[...new Set([...around(b,2),a])];
     } else {
