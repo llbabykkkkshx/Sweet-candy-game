@@ -319,22 +319,138 @@ function newBoard() {
   return board;
 
 }
+// ===== 智能刷新系统 2.0 =====
+
 function refresh(r) {
-  const original=r.board.slice();
-  for(let i=0;i<300;i++) {
-    const b=shuffle(original.slice());
-    if(!matches(b).length && playable(b,r.ice)) {
-      r.board=b;
-      return;
+
+  const original = r.board.slice();
+
+  // 保存原来的特殊糖果
+  const specials = original.filter(n => n >= 6);
+
+  // 根据棋盘大小设置刷新目标
+  const target = SIZE >= 10 ? 18 : 10;
+
+  let bestBoard = null;
+  let bestCount = -1;
+
+  // 第一阶段：重新排列原有甜品
+
+  for(let i = 0; i < 150; i++) {
+
+    const board = shuffle(original.slice());
+
+    // 不允许刷新后直接出现三连
+    if(matches(board).length > 0) {
+      continue;
     }
+
+    const moves = findMoves(board, r.ice);
+
+    if(moves.length === 0) {
+      continue;
+    }
+
+    // 统计普通消除组合
+    const normalMoves = moves.filter(
+      ([a, b]) =>
+        board[a] < CANDY_TYPES &&
+        board[b] < CANDY_TYPES
+    );
+
+    const count = normalMoves.length;
+
+    if(count > bestCount) {
+
+      bestCount = count;
+      bestBoard = board;
+
+    }
+
+    if(count >= target) {
+
+      r.board = board;
+      return;
+
+    }
+
   }
-  const specials=original.filter(n=>n>=6);
-  do {
-    r.board=newBoard();
-    const places=shuffle([...Array(64).keys()]);
-    specials.forEach((s,i)=>r.board[places[i]]=s);
-  } while(!playable(r.board,r.ice));
+
+  // 第二阶段：优化普通甜品分布
+  // 保留所有特殊糖果
+
+  for(let attempt = 0; attempt < 80; attempt++) {
+
+    const board = createCandyBoard();
+
+    const positions = shuffle(
+      [...Array(TOTAL).keys()]
+    );
+
+    // 重新放置炸弹、火箭和彩虹糖
+    specials.forEach((special, index) => {
+
+      board[positions[index]] = special;
+
+    });
+
+    const moves = findMoves(board, r.ice);
+
+    if(moves.length === 0) {
+      continue;
+    }
+
+    const normalMoves = moves.filter(
+      ([a, b]) =>
+        board[a] < CANDY_TYPES &&
+        board[b] < CANDY_TYPES
+    );
+
+    const count = normalMoves.length;
+
+    if(count > bestCount) {
+
+      bestCount = count;
+      bestBoard = board;
+
+    }
+
+    if(count >= target) {
+      break;
+    }
+
+  }
+
+  // 使用消除机会最多的棋盘
+
+  if(bestBoard !== null) {
+
+    r.board = bestBoard;
+    return;
+
+  }
+
+  // 极端情况下解除冰冻
+  // 防止棋盘完全无法操作
+
+  r.ice = [];
+
+  const board = newBoard();
+
+  const positions = shuffle(
+    [...Array(TOTAL).keys()]
+  );
+
+  specials.forEach((special, index) => {
+
+    board[positions[index]] = special;
+
+  });
+
+  r.board = board;
+
 }
+
 function player(name) {
   return {
     name:String(name||"小甜心").trim().slice(0,12)||"小甜心",
