@@ -1417,7 +1417,187 @@ const server=http.createServer(async(req,res)=>{
       "Content-Type":"text/html; charset=utf-8",
       "Cache-Control":"no-store"
     });
-    res.end(HTML);
+    res.end(HTML.replace("</head>", `
+<style>
+
+/* 奶油风大棋盘升级 */
+
+.app{
+  width:100%;
+  max-width:600px;
+  padding:6px;
+  margin:0 auto;
+}
+
+.boardFrame{
+  width:calc(100% + 10px);
+  margin-left:-5px;
+  margin-right:-5px;
+  padding:4px;
+  border:3px solid white;
+  border-radius:18px;
+  background:linear-gradient(
+    145deg,
+    #fff9fc,
+    #ffcae1
+  );
+  box-shadow:
+    0 5px 0 #e9a8c6,
+    0 12px 24px #d885ac40;
+}
+
+.board{
+  width:100%;
+  gap:2px;
+  padding:3px;
+  border-radius:13px;
+  background:#efbfd8;
+}
+
+.cell{
+  width:100%;
+  aspect-ratio:1;
+  padding:0;
+  margin:0;
+  border-radius:9px;
+  font-size:min(9vw,48px);
+  background:linear-gradient(
+    145deg,
+    #ffffff,
+    #ffe5f0
+  );
+  box-shadow:
+    inset 0 2px 3px #ffffff,
+    inset 0 -3px 3px #edbfd6;
+}
+
+.cell:nth-child(odd){
+  background:linear-gradient(
+    145deg,
+    #fffdfd,
+    #ffedf5
+  );
+}
+
+.cell span{
+  line-height:1;
+  filter:drop-shadow(
+    0 2px 2px #b7658240
+  );
+}
+
+.cell.sel{
+  background:#fff3a8;
+  box-shadow:
+    inset 0 0 0 3px #ffb345,
+    0 0 12px #ffdf75;
+  transform:scale(1.08);
+  animation:selectedCandy .7s infinite;
+}
+
+@keyframes selectedCandy{
+  0%,100%{
+    transform:scale(1);
+  }
+  50%{
+    transform:scale(1.1);
+  }
+}
+
+.cell.special{
+  background:linear-gradient(
+    145deg,
+    #fff8c4,
+    #ffce79
+  );
+  box-shadow:
+    inset 0 0 8px white,
+    0 0 8px #ffdc70;
+  animation:specialGlow 1.2s infinite;
+}
+
+@keyframes specialGlow{
+  0%,100%{
+    filter:brightness(1);
+  }
+  50%{
+    filter:brightness(1.18);
+  }
+}
+
+.cell.changed span{
+  animation:candyDrop .4s cubic-bezier(
+    .2,.9,.4,1.4
+  );
+}
+
+@keyframes candyDrop{
+  0%{
+    translate:0 -25px;
+    scale:.4;
+    opacity:0;
+  }
+  65%{
+    translate:0 3px;
+    scale:1.12;
+    opacity:1;
+  }
+  85%{
+    translate:0 -3px;
+    scale:.96;
+  }
+  100%{
+    translate:0 0;
+    scale:1;
+  }
+}
+
+.players{
+  gap:8px;
+  margin-bottom:8px;
+}
+
+.player{
+  padding:7px 4px;
+  border-radius:20px;
+}
+
+.avatar{
+  font-size:32px;
+}
+
+.score{
+  font-size:20px;
+  margin:2px;
+}
+
+.turn{
+  margin:8px 0;
+  padding:7px;
+}
+
+.tools{
+  margin:15px 5px 8px;
+  gap:10px;
+}
+
+.tool{
+  padding:8px 3px;
+  border-radius:18px;
+}
+
+.tool b{
+  font-size:30px;
+}
+
+.timer{
+  margin:5px 0 8px;
+}
+
+</style>
+</head>
+`));
+
     return;
   }
   if(req.method!=="POST" || req.url!=="/api") {
