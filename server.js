@@ -132,35 +132,192 @@ function matches(b) {
 }
 
 function playable(b,ice=[]) {
-  const frozen=new Set(ice);
-  for(let i=0;i<64;i++) {
-    for(const j of [i+1,i+8]) {
-      if(!adjacent(i,j) || frozen.has(i) || frozen.has(j)) continue;
-      if(b[i]>=6 || b[j]>=6) return true;
-      swap(b,i,j);
-      const ok=matches(b).length>0;
-      swap(b,i,j);
-      if(ok) return true;
+  // ===== 甜甜消消派对 智能棋盘系统 =====
+
+// 检查指定位置是否形成消除
+function hasMatchAt(b, i) {
+
+  const type = b[i];
+
+  if(type < 0 || type >= CANDY_TYPES) {
+    return false;
+  }
+
+  const x = col(i);
+  const y = row(i);
+
+  let horizontal = 1;
+  let vertical = 1;
+
+  // 向左检查
+  for(let k = x - 1; k >= 0; k--) {
+    if(b[y * SIZE + k] !== type) break;
+    horizontal++;
+  }
+
+  // 向右检查
+  for(let k = x + 1; k < SIZE; k++) {
+    if(b[y * SIZE + k] !== type) break;
+    horizontal++;
+  }
+
+  // 向上检查
+  for(let k = y - 1; k >= 0; k--) {
+    if(b[k * SIZE + x] !== type) break;
+    vertical++;
+  }
+
+  // 向下检查
+  for(let k = y + 1; k < SIZE; k++) {
+    if(b[k * SIZE + x] !== type) break;
+    vertical++;
+  }
+
+  return horizontal >= 3 || vertical >= 3;
+}
+
+
+// 寻找所有可以消除的位置
+function findMoves(b, ice = []) {
+
+  const moves = [];
+  const frozen = new Set(ice);
+
+  for(let i = 0; i < TOTAL; i++) {
+
+    for(const j of [i + 1, i + SIZE]) {
+
+      if(!adjacent(i, j)) continue;
+
+      if(frozen.has(i) || frozen.has(j)) {
+        continue;
+      }
+
+      // 特殊糖果也可以交换
+      if(b[i] >= 6 || b[j] >= 6) {
+        moves.push([i, j]);
+        continue;
+      }
+
+      if(b[i] === b[j]) continue;
+
+      swap(b, i, j);
+
+      const canMatch =
+        hasMatchAt(b, i) ||
+        hasMatchAt(b, j);
+
+      swap(b, i, j);
+
+      if(canMatch) {
+        moves.push([i, j]);
+      }
+
     }
   }
-  return false;
+
+  return moves;
 }
-function newBoard() {
-  let b;
-  do {
-    b=[];
-    for(let i=0;i<64;i++) {
-      let n;
-      do {
-        n=candy();
-      } while(
-        (col(i)>=2 && b[i-1]===n && b[i-2]===n) ||
-        (row(i)>=2 && b[i-8]===n && b[i-16]===n)
-      );
-      b.push(n);
-    }
-  } while(!playable(b));
+
+
+// 判断棋盘是否可以继续游戏
+function playable(b, ice = []) {
+
+  return findMoves(b, ice).length > 0;
+
+}
+
+
+// 生成铺满甜品的棋盘
+function createCandyBoard() {
+
+  const b = [];
+
+  for(let i = 0; i < TOTAL; i++) {
+
+    let n;
+
+    do {
+
+      n = candy();
+
+    } while(
+
+      (
+        col(i) >= 2 &&
+        b[i - 1] === n &&
+        b[i - 2] === n
+      )
+
+      ||
+
+      (
+        row(i) >= 2 &&
+        b[i - SIZE] === n &&
+        b[i - SIZE * 2] === n
+      )
+
+    );
+
+    b.push(n);
+
+  }
+
   return b;
+}
+
+
+// 智能挑选消除机会更多的棋盘
+function newBoard() {
+
+  let bestBoard = null;
+  let bestCount = -1;
+
+  // 根据棋盘大小设置目标
+  const targetMoves = SIZE >= 10 ? 20 : 12;
+
+  for(let attempt = 0; attempt < 100; attempt++) {
+
+    const board = createCandyBoard();
+
+    const moveCount = findMoves(board).length;
+
+    if(moveCount > bestCount) {
+
+      bestCount = moveCount;
+      bestBoard = board;
+
+    }
+
+    // 达到理想消除数量
+    if(moveCount >= targetMoves) {
+
+      return board;
+
+    }
+
+  }
+
+  // 如果没有达到目标
+  // 就选择消除机会最多的棋盘
+
+  if(bestCount > 0) {
+
+    return bestBoard;
+
+  }
+
+  // 防止生成无法操作的棋盘
+  let board;
+
+  do {
+
+    board = createCandyBoard();
+
+  } while(!playable(board));
+
+  return board;
+
 }
 function refresh(r) {
   const original=r.board.slice();
