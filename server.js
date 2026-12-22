@@ -1696,60 +1696,235 @@ function game(){
  '</div>'+
  '<div class="message" id="message">'+esc(s.message)+'</div>'+
  '<div class="sub">房间 '+s.code+' · '+role[1]+' · '+role[4]+'</div>';
- const board=$("board");
- for(let i=0;i<64;i++){
-  const el=document.createElement("div");
-  const n=s.board[i];
-  el.className="cell"+
-   (n>=6?" special":"")+
-   (s.ice.includes(i)?" ice":"")+
-   (lastBoard.length&&lastBoard[i]!==n?" changed":"");
-  el.dataset.i=i;
-  el.innerHTML='<span style="'+
-   (n===7?"transform:rotate(45deg);":n===8?"transform:rotate(-45deg);":"")+
-   '">'+candies[n]+'</span>';
-  board.appendChild(el);
- }
- lastBoard=s.board.slice();
- board.addEventListener("pointerdown",e=>{
-  if(!state||state.turn!==state.me||busy)return;
-  const el=e.target.closest(".cell");
-  if(!el)return;
-  e.preventDefault();
-  pointer={
-   i:Number(el.dataset.i),
-   x:e.clientX,
-   y:e.clientY,
-   id:e.pointerId
-  };
-  board.setPointerCapture(e.pointerId);
- });
- board.addEventListener("pointerup",e=>{
-  if(!pointer||pointer.id!==e.pointerId)return;
-  const p=pointer;
-  pointer=null;
-  const dx=e.clientX-p.x;
-  const dy=e.clientY-p.y;
-  if(!mode&&Math.max(Math.abs(dx),Math.abs(dy))>15){
-   let j=p.i;
-   if(Math.abs(dx)>Math.abs(dy)){
-    if(dx>0&&p.i%8<7)j++;
-    if(dx<0&&p.i%8>0)j--;
-   }else{
-    if(dy>0&&p.i<56)j+=8;
-    if(dy<0&&p.i>=8)j-=8;
-   }
-   if(j!==p.i){
-    act("swap",{a:p.i,b:j});
-    return;
-   }
+ // ===== 甜甜消消派对 2.0 =====
+// 自动适配大棋盘
+
+const board = $("board");
+
+// 根据服务器发来的棋盘自动计算大小
+
+const boardSize = Math.sqrt(s.board.length);
+
+const totalCells = s.board.length;
+
+// 自动设置棋盘列数
+
+board.style.gridTemplateColumns =
+  "repeat(" + boardSize + ", minmax(0, 1fr))";
+
+// 减少甜品之间的间距
+
+board.style.gap =
+  boardSize >= 10 ? "1px" : "2px";
+
+board.style.padding = "3px";
+
+// 生成所有甜品
+
+for(let i = 0; i < totalCells; i++) {
+
+  const el = document.createElement("div");
+
+  const n = s.board[i];
+
+  el.className =
+    "cell" +
+    (n >= 6 ? " special" : "") +
+    (s.ice.includes(i) ? " ice" : "") +
+    (
+      lastBoard.length &&
+      lastBoard[i] !== n
+        ? " changed"
+        : ""
+    );
+
+  el.dataset.i = i;
+
+  // 自动适配甜品大小
+
+  if(boardSize >= 10) {
+
+    el.style.fontSize = "min(7.2vw, 42px)";
+    el.style.borderRadius = "7px";
+
+  } else {
+
+    el.style.fontSize = "min(9vw, 48px)";
+    el.style.borderRadius = "9px";
+
   }
-  selectCell(p.i);
- });
- board.addEventListener("pointercancel",()=>pointer=null);
- paintSelection();
- tick();
+
+  // 显示甜品和特殊糖果
+
+  const icon = document.createElement("span");
+
+  icon.textContent = candies[n];
+
+  if(n === 7) {
+    icon.style.transform = "rotate(45deg)";
+  }
+
+  if(n === 8) {
+    icon.style.transform = "rotate(-45deg)";
+  }
+
+  el.appendChild(icon);
+
+  board.appendChild(el);
+
 }
+
+lastBoard = s.board.slice();
+
+
+// ===== 手机手指滑动系统 =====
+
+board.addEventListener("pointerdown", e => {
+
+  if(!state || state.turn !== state.me || busy) {
+    return;
+  }
+
+  const el = e.target.closest(".cell");
+
+  if(!el) return;
+
+  e.preventDefault();
+
+  pointer = {
+
+    i: Number(el.dataset.i),
+
+    x: e.clientX,
+
+    y: e.clientY,
+
+    id: e.pointerId
+
+  };
+
+  board.setPointerCapture(e.pointerId);
+
+});
+
+
+// ===== 四方向滑动交换 =====
+
+board.addEventListener("pointerup", e => {
+
+  if(!pointer || pointer.id !== e.pointerId) {
+    return;
+  }
+
+  const p = pointer;
+
+  pointer = null;
+
+  const dx = e.clientX - p.x;
+  const dy = e.clientY - p.y;
+
+  // 自动适配滑动灵敏度
+
+  const cellWidth =
+    board.clientWidth / boardSize;
+
+  const swipeDistance =
+    Math.max(9, cellWidth * 0.28);
+
+  if(
+    !mode &&
+    Math.max(
+      Math.abs(dx),
+      Math.abs(dy)
+    ) > swipeDistance
+  ) {
+
+    let j = p.i;
+
+    // 左右滑动
+
+    if(Math.abs(dx) > Math.abs(dy)) {
+
+      if(
+        dx > 0 &&
+        p.i % boardSize < boardSize - 1
+      ) {
+
+        j++;
+
+      }
+
+      if(
+        dx < 0 &&
+        p.i % boardSize > 0
+      ) {
+
+        j--;
+
+      }
+
+    } else {
+
+      // 上下滑动
+
+      if(
+        dy > 0 &&
+        p.i < totalCells - boardSize
+      ) {
+
+        j += boardSize;
+
+      }
+
+      if(
+        dy < 0 &&
+        p.i >= boardSize
+      ) {
+
+        j -= boardSize;
+
+      }
+
+    }
+
+    if(j !== p.i) {
+
+      selected = -1;
+
+      act("swap", {
+
+        a: p.i,
+        b: j
+
+      });
+
+      return;
+
+    }
+
+  }
+
+  // 普通点击操作
+
+  selectCell(p.i);
+
+});
+
+
+// 取消触摸
+
+board.addEventListener("pointercancel", () => {
+
+  pointer = null;
+
+});
+
+paintSelection();
+
+tick();
+
+}
+
 function paintSelection(){
  const b=$("board");
  if(!b)return;
@@ -1805,8 +1980,15 @@ function selectCell(i){
  else if(selected<0)selected=i;
  else{
   const a=selected;
-  const dist=Math.abs(a%8-i%8)+
-   Math.abs(Math.floor(a/8)-Math.floor(i/8));
+  const side = Math.sqrt(state.board.length);
+
+const dist =
+  Math.abs(a % side - i % side) +
+  Math.abs(
+    Math.floor(a / side) -
+    Math.floor(i / side)
+  );
+
   if(dist===1){
    act("swap",{a,b:i});
    return;
